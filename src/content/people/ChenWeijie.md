@@ -8,7 +8,7 @@ name: "Weijie Chen"
 group: "masters"
 order: 3
 role: "MS · Joined 2026"
-interests: "Embodied AI Safety"
+interests: "Agent Security"
 affiliation: "Zhejiang University"
 photo: "/images/ChenWeijie.jpg"
 email: ""

@@ -111,6 +111,7 @@
   .perspective h3 { color: var(--blue); margin-bottom: 10px; }
   .perspective p + p { margin-top: 20px; }
   .related-heading { font-size: 15px; }
+  .related-work > * + * { margin-top: 8px; }
   .small-link { font-size: 12px; }
   .publication-filters { display: grid; grid-template-columns: 262fr 196fr 414fr; gap: 14px; }
   .publication-filters label { display: flex; align-items: center; gap: 5px; min-width: 0; background: var(--pale); border-radius: 5px; padding: 10px; font-size: 13px; color: var(--blue); }
