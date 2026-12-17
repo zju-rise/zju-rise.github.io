@@ -77,3 +77,5 @@ python3 -m http.server 8000 --bind 127.0.0.1
 确认预览后，将 GitHub 变量 `FEISHU_SYNC_ENABLED` 设为 `true`。工作流每天北京时间 02:17 触发。审批通过或撤销后也可手动运行工作流，保持 **Preview only** 未勾选。运行记录标题为 **Publish RISE website**，等 `deploy` 成功后刷新官网。普通 `main` 更新在启用后同样会读取飞书。GitHub 调度可能延迟，公开仓库长期无活动也可能停用计划任务。 [GitHub Actions 调度说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 网站使用构建时快照，访客无需连飞书。仓库中的手写成员资料继续保留，Git 内不保存答卷、头像快照或凭证。遇到飞书 API 权限错误、无效字段或附件下载失败时，构建会报错，线上保留上一次成功部署。根据 Actions 日志中的错误检查权限、列名或对应记录。关掉 `FEISHU_SYNC_ENABLED` 后，下一次常规构建只使用仓库里的成员资料。
+
+People 名单和个人页在打开或返回时会重新获取已发布的页面。撤下成员后，若浏览器还保留旧个人页，检查到该地址已不存在就会回到 People 名单。名单更新以 GitHub Pages 的新版本已经可访问为准。
