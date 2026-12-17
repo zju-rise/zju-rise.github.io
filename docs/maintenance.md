@@ -252,9 +252,11 @@ project: "https://example.org/project/"
 
 ### 4.4 定期同步论文
 
-以当前仓库内的论文为基线。建议以后增加一个独立的每周 GitHub Actions 工作流，用导师 ORCID `0000-0002-2025-1291` 读取 ORCID 公开作品，并按相同 ORCID 从 OpenAlex 查找补充候选。以 DOI 为主要去重键，预印本用 arXiv ID，无标识符时再比较规范化标题、首作者和年份。遇到预印本和正式发表版本时，在同一条记录里更新出版信息，保留已有的精选、摘要、研究方向和成员关联。
+**Sync Google Scholar publications** 每月 1 日北京时间 11:27 检查老师公开主页按日期排序的首屏条目。Crossref 或 arXiv 能核对标题、作者和年份时，脚本补齐书目信息，并按规范化标题及 DOI 或 arXiv ID 去重。已有论文的精选、摘要、研究方向和成员关联由原记录继续维护。
 
-工作流只生成候选论文的 PR。维护者核对作者、正式年份和出版方链接后合并，由现有 Pages 流程发布。同名作者、预印本关系及检索源漏收的条目可对照老师的公开 Scholar 主页。AI 可用于整理候选和起草摘要，书目信息以来源记录为准。仓库当前没有启用这项定时任务。 [ORCID 公开 API](https://info.orcid.org/what-is-orcid/services/public-api/) · [OpenAlex ORCID 查询](https://help.openalex.org/data/authors/orcid/) · [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage)
+在 GitHub Actions 里手动运行 **Sync Google Scholar publications** 时，选择 `main`。保持 **Publish verified additions to the live website** 未勾选可检查同步结果。勾选后，此次运行会在验证通过时写入新增论文并触发 Pages 发布。定时运行采用正式发布模式。
+
+运行摘要会列出无法唯一匹配的条目，供人工补录。Google Scholar 的公开首屏按日期排序，超出首屏的旧条目需人工查找。若来源不可访问或构建未通过，网站保留最后一次成功发布的版本。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
 
 ## 5. 成员与导师
 
