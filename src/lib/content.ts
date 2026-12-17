@@ -41,5 +41,5 @@ export async function getPapers(): Promise<CollectionEntry<'publications'>[]> {
 }
 export const groupLabels = {
   faculty: 'Faculty', phd: 'PhD Students', masters: 'Master’s Students',
-  undergraduate: 'Undergraduate Students', alumni: 'Alumni',
+  undergraduate: 'Undergraduate Students', visiting: 'Visiting Students',
 } as const;

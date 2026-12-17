@@ -212,9 +212,11 @@ members: []
 | `venueShort` | 简称，自动进入 Conference 筛选项；同一会议统一拼写，避免出现两个选项 |
 | `order` | 同一年内数字越小越靠前；相同值时按文件 ID 排序 |
 | `featured` | `true` 进入首页 Selected Publications；`false` 不在首页精选展示 |
-| `summary` | 首页精选卡片说明，必填 |
-| `directions` | 至少一个：`agent-security`、`embodied-ai-security`，可同时填写两个 |
+| `summary` | 首页精选卡片说明，`featured: true` 时必填 |
+| `directions` | 可选，可填 `agent-security`、`embodied-ai-security` 或两者。未填写的论文仍显示在 Publications 页 |
 | `members` | 本组作者的成员 ID 列表；暂无关联时填 `[]` |
+| `kind` | 影响 BibTeX 类型。会议用 `conference`（默认），期刊用 `journal`，预印本用 `preprint` |
+| `url` | 可选 DOI、出版方或预印本页面，点击论文标题时打开 |
 | `pdf`、`code`、`project` | 可选资源链接；没有就省略整行，不填空字符串、`TBD` 或 `#` |
 
 关联两个研究方向和导师的写法（替换模板中的同名字段，不要重复添加）：
@@ -239,13 +241,20 @@ project: "https://example.org/project/"
 
 ### 4.3 自动展示规则与维护边界
 
+- 首批论文以 [Binbin Zhao 的公开 Google Scholar 主页](https://scholar.google.com/citations?user=FVMlXK8AAAAJ) 为目录，作者、来源和年份按出版记录核对。期刊有正式卷期时使用卷期年份，会议使用正式会期年份。专利与学位论文未纳入此次文章导入。
 - Publications 页自动生成年份和会议筛选项，不需要手动增加年份或选项。
 - 首页显示所有 `featured: true` 的可见论文；当前没有数量上限。保持适当数量可避免首页过长。
 - Research 页按 `directions` 自动关联论文，**目前每个方向只显示排序后的第一篇**；想显示更多，修改 `src/pages/research.astro` 中关联论文后的 `.slice(0, 1)`。
 - Research 页的 Explore related work 当前按关键词 `agent` 或 `embodied` 搜索，并非按 `directions` 精确筛选，因此结果可能与关联列表不同。
 - 站内个人资料页按 `members` 关联论文；导师页最多展示前三篇，其他成员页展示全部关联论文。
-- 真实论文的 BibTeX 自动生成。目前统一输出 `@inproceedings` 和 `booktitle`，并非完整的期刊引用格式；没有 DOI、卷期、页码等字段。期刊论文有严格引用要求时，应先扩展 `src/lib/filters.ts` 的导出逻辑及对应测试。
+- 真实论文的 BibTeX 自动生成，按会议、期刊和预印本选择类型，录入了 `url` 时会附上来源链接。目前未单独输出卷期和页码。
 - 删除或隐藏论文后，它会从关联页面消失。删除成员或研究方向前，先检查是否仍有论文引用，否则构建会失败。
+
+### 4.4 定期同步论文
+
+以当前仓库内的论文为基线。建议以后增加一个独立的每周 GitHub Actions 工作流，用导师 ORCID `0000-0002-2025-1291` 读取 ORCID 公开作品，并按相同 ORCID 从 OpenAlex 查找补充候选。以 DOI 为主要去重键，预印本用 arXiv ID，无标识符时再比较规范化标题、首作者和年份。遇到预印本和正式发表版本时，在同一条记录里更新出版信息，保留已有的精选、摘要、研究方向和成员关联。
+
+工作流只生成候选论文的 PR。维护者核对作者、正式年份和出版方链接后合并，由现有 Pages 流程发布。同名作者、预印本关系及检索源漏收的条目可对照老师的公开 Scholar 主页。AI 可用于整理候选和起草摘要，书目信息以来源记录为准。仓库当前没有启用这项定时任务。 [ORCID 公开 API](https://info.orcid.org/what-is-orcid/services/public-api/) · [OpenAlex ORCID 查询](https://help.openalex.org/data/authors/orcid/) · [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage)
 
 ## 5. 成员与导师
 
@@ -262,7 +271,7 @@ maintain: "Update identity, portrait, interests, and personal website."
 sample: false
 draft: true
 placeholder: false
-name: "Member Name"
+name: "Givenname Familyname"
 group: "masters"
 order: 10
 role: "MS · Joined 2026"
@@ -285,12 +294,12 @@ photo: "/images/new-member.jpg"
 
 | 字段 | 用途 |
 | --- | --- |
-| `name` | 英文姓名，按本人确认的写法填写 |
+| `name` | 英文姓名，按本人确认的拼写填写，名（First/Given name）在前，姓（Last/Family name）在后 |
 | `group` | 决定所在分组，必须使用下表代码 |
 | `order` | 同组内数字越小越靠前；相同数字按姓名排序 |
 | `role` | 姓名下方的显示文字，需手动与身份保持一致 |
-| `interests` | 非校友成员卡片显示的研究方向 |
-| `affiliation` | 所属单位；校友卡片在研究方向位置显示此字段，可填写毕业去向 |
+| `interests` | 成员卡片显示的研究方向 |
+| `affiliation` | 所属单位，访问学生可填派出院校 |
 | `photo` | 可选本地照片地址；没有就删除整行，页面显示姓名首字母 |
 | `email` | 可选公开邮箱，允许省略或 `""`；有值时须为有效邮箱 |
 | `website` | 可选个人主页完整 `http://` 或 `https://` URL，允许省略或 `""` |
@@ -303,7 +312,7 @@ photo: "/images/new-member.jpg"
 | PhD Students | `phd` | `PhD · Joined 2026` |
 | Master’s Students | `masters` | `MS · Joined 2026` |
 | Undergraduate Students | `undergraduate` | `Undergraduate · Class of 2027` |
-| Alumni | `alumni` | `MS · Graduated 2026` |
+| Visiting Students | `visiting` | `Visiting Student · Joined 2026` |
 
 硕士使用 **MS**。`group` 和 `role` 是独立字段，改变分组不会自动改变身份文字。
 
@@ -339,10 +348,29 @@ activities:
 
 ### 5.4 毕业、离组、隐藏与删除
 
-- **毕业转校友**：保留文件名，将 `group` 改为 `alumni`，更新 `role`、`affiliation`、`order` 和个人主页。
 - **暂时隐藏**：设 `draft: true`。若有论文引用此成员，需先处理引用，否则验证会报找不到成员。
 - **彻底删除**：删除资料文件前搜索论文中的成员 ID；解除引用后再删除。照片确认没有其他地方引用后可删除。
 - **仅更新照片**：可替换同路径文件，无需改资料；若改文件名，要同步修改 `photo`。
+
+### 5.5 成员资料收集问卷草稿
+
+**表单标题**　RISE 实验室主页成员资料
+
+**表单说明**　请填写你希望在实验室英文主页展示的资料，并上传一张同意公开的照片。维护者会先审核，审核通过后才会发布。个人主页和简介可以留空。
+
+| 题目 | 填写要求 |
+| --- | --- |
+| 名（Given name）、姓（Family name） | 两道必填题。请填写本人希望公开使用的英文或拼音写法。网站按名在前、姓在后显示。 |
+| 成员类别 | 必填单选。Faculty / PhD Student / Master’s Student / Undergraduate Student / Visiting Student。 |
+| 入组年份或职称 | 必填。学生填写四位入组年份，Faculty 填写英文职称。 |
+| 研究方向 | 必填。用英文填写关键词或一句话。 |
+| 所属单位 | 必填。访问学生可填派出院校的英文名称。 |
+| 个人主页 | 选填。填写完整网址。 |
+| 照片 | 必填。请上传一张同意公开的 JPG、PNG 或 WebP，最多 5 MiB。 |
+| 英文简介 | 选填。请填写你同意公开展示的英文简介。 |
+| 公开确认 | 必填勾选。本人确认以上资料可以在 RISE 实验室公开主页展示。 |
+
+答卷表由维护者保管。审核状态由维护者设置，不出现在填写链接中。飞书接入、字段配置和预览步骤见[飞书成员审核与网站发布](feishu-people.md)。
 
 ## 6. 研究方向
 

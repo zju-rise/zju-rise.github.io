@@ -16,6 +16,6 @@ const { data } = person;
     : <div class="portrait-link"><Portrait name={data.name} photo={data.photo} large={large} /></div>}
   <h3>{data.website ? <a href={data.website}>{data.name}</a> : <span>{data.name}</span>}</h3>
   <p class="member-role">{data.role}</p>
-  <p class="member-interests">{data.group === 'alumni' ? data.affiliation : data.interests}</p>
+  <p class="member-interests">{data.interests}</p>
   {large && (data.website ? <a class="small-link" href={data.website}>Personal homepage</a> : <span class="small-link">Personal homepage</span>)}
 </article>
