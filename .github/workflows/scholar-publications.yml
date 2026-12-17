@@ -1,0 +1,57 @@
+# @file: .github/workflows/scholar-publications.yml
+# @purpose: Sync verified Scholar additions monthly and trigger the existing Pages build.
+# @maintain: The schedule uses UTC. Manual runs default to preview.
+name: Sync Google Scholar publications
+run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && 'Preview Google Scholar changes' || 'Sync and publish Google Scholar changes' }}
+
+on:
+  schedule:
+    # First day of each month, 11:27 Asia/Shanghai (03:27 UTC).
+    - cron: '27 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified additions to the live website
+        type: boolean
+        default: false
+
+concurrency:
+  group: scholar-publications-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - run: npm ci
+      - name: Check the public Scholar profile and verify metadata
+        run: |
+          set -o pipefail
+          npm run sync:scholar | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: npm run verify
+      - name: Commit verified publications and dispatch Pages
+        if: github.event_name == 'schedule' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- src/content/publications
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] \
+              -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+              commit -m "Add verified Google Scholar publications"
+            git push origin HEAD:main
+          fi
+          gh workflow run pages.yml --ref main -f preview_feishu=false

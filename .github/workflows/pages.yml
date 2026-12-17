@@ -2,6 +2,7 @@
 # @purpose: Verify pull requests and publish main with optional approved Feishu members.
 # @maintain: Enable Settings > Pages > GitHub Actions. No personal token is needed.
 name: Verify and deploy website
+run-name: ${{ github.event_name == 'pull_request' && 'Check website changes' || inputs.preview_feishu && 'Preview Feishu changes' || 'Publish RISE website' }}
 
 on:
   pull_request:
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_feishu:
-        description: Build a Feishu preview artifact without publishing to Pages
+        description: Preview only. Leave unchecked to publish the live website.
         type: boolean
         default: false
 
