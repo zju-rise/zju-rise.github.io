@@ -2,9 +2,8 @@
 /**
  * @file src/pages/research.astro
  * @purpose Two research directions with their associated papers.
- * @maintain Edit related work in the direction's Markdown body and tag published papers with its ID.
+ * @maintain Tag papers in content/publications with the matching research direction ID.
  */
-import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionBar from '../components/SectionBar.astro';
 import PaperRow from '../components/PaperRow.astro';
@@ -12,29 +11,24 @@ import { getResearch, getPapers } from '../lib/content';
 import { editorial } from '../config/editorial';
 const directions = await getResearch();
 const papers = await getPapers();
-const researchSections = await Promise.all(directions.map(async (direction) => ({
+const researchSections = directions.map((direction) => ({
   direction,
   relatedPaper: papers.find((paper) => paper.data.directions.some((id) => id === direction.id)),
-  RelatedWork: direction.body?.trim() ? (await render(direction)).Content : undefined,
-})));
+}));
 ---
 <BaseLayout title="Research">
   <h1>Research</h1>
   <div class="intro-panel"><p>{editorial.research}</p></div>
-  {researchSections.map(({ direction, relatedPaper, RelatedWork }) => <section class="research-direction" aria-labelledby={direction.id}>
+  {researchSections.map(({ direction, relatedPaper }) => <section class="research-direction" aria-labelledby={direction.id}>
     <SectionBar title={direction.data.title} id={direction.id} />
     <div class="research-columns">
       <div class="research-copy"><p class="research-overview">{direction.data.overview}</p><h3>Research Topics</h3><ul>{direction.data.topics.map((topic) => <li>{topic}</li>)}</ul></div>
       <aside class="perspective"><h3>Security across the system</h3><p>{direction.data.pipeline}</p><p>{direction.data.perspective}</p></aside>
     </div>
-    {RelatedWork && <div class="related-work">
-      <h3 class="related-heading">Related Work</h3>
-      <RelatedWork />
-    </div>}
     {relatedPaper && <>
-      <h3 class="related-heading">Related Publications</h3>
+      <h3 class="related-heading">Related Work</h3>
       <PaperRow paper={relatedPaper} />
-      <a class="small-link" href={`/publications/?q=${encodeURIComponent(direction.data.title === 'Agent Security' ? 'agent' : 'embodied')}`}>Explore related work</a>
+      <a class="small-link" href={`/publications/#paper-${relatedPaper.id}`}>View in Publications</a>
     </>}
   </section>)}
 </BaseLayout>

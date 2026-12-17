@@ -10,6 +10,7 @@ export interface SearchablePaper {
   venue: string;
   venueShort: string;
   kind?: 'conference' | 'journal' | 'preprint';
+  status?: 'accepted';
   url?: string;
 }
 export interface PaperFilters { query: string; year: string; conference: string }
@@ -34,5 +35,6 @@ export function toBibtex(id: string, paper: SearchablePaper): string {
   };
   const type = citationTypes[paper.kind ?? 'conference'];
   const url = paper.url ? `,\n  url = {${escape(paper.url)}}` : '';
-  return `@${type.entry}{${id.replace(/[^a-zA-Z0-9_-]/g, '-')},\n  title = {${escape(paper.title)}},\n  author = {${paper.authors.map(escape).join(' and ')}},\n  ${type.venue} = {${escape(paper.venue)}},\n  year = {${paper.year}}${url}\n}`;
+  const note = paper.status === 'accepted' ? ',\n  note = {Accepted for publication}' : '';
+  return `@${type.entry}{${id.replace(/[^a-zA-Z0-9_-]/g, '-')},\n  title = {${escape(paper.title)}},\n  author = {${paper.authors.map(escape).join(' and ')}},\n  ${type.venue} = {${escape(paper.venue)}},\n  year = {${paper.year}}${url}${note}\n}`;
 }
