@@ -217,7 +217,7 @@ members: []
 | `members` | 本组作者的成员 ID 列表；暂无关联时填 `[]` |
 | `kind` | 影响 BibTeX 类型。会议用 `conference`（默认），期刊用 `journal`，预印本用 `preprint` |
 | `url` | 可选 DOI、出版方或预印本页面，点击论文标题时打开 |
-| `pdf`、`code`、`project` | 可选资源链接；没有就省略整行，不填空字符串、`TBD` 或 `#` |
+| `pdf`、`code`、`project` | 可选。分别填写可打开的论文 PDF、公开代码仓库、作者项目页或公开研究工件。没有公开链接时省略该行 |
 
 关联两个研究方向和导师的写法（替换模板中的同名字段，不要重复添加）：
 
@@ -252,9 +252,9 @@ project: "https://example.org/project/"
 
 ### 4.4 定期同步论文
 
-**Sync Google Scholar publications** 每月 1 日北京时间 11:27 检查老师公开主页按日期排序的首屏条目。Crossref 或 arXiv 能核对标题、作者和年份时，脚本补齐书目信息，并按规范化标题及 DOI 或 arXiv ID 去重。已有论文的精选、摘要、研究方向和成员关联由原记录继续维护。
+**Sync Google Scholar publications** 每月 1 日北京时间 11:27 检查老师公开主页按日期排序的首屏条目。Crossref 或 arXiv 能核对标题、作者和年份时，脚本补齐书目信息，并按规范化标题及 DOI 或 arXiv ID 去重。同步时也会按论文标题匹配 NESA 实验室和出版方页面中明确标注的 PDF、代码和项目链接，只填空缺字段。已有论文的精选、摘要、研究方向、成员关联和手工维护的链接继续保留。
 
-在 GitHub Actions 里手动运行 **Sync Google Scholar publications** 时，选择 `main`。保持 **Publish verified additions to the live website** 未勾选可检查同步结果。勾选后，此次运行会在验证通过时写入新增论文并触发 Pages 发布。定时运行采用正式发布模式。
+在 GitHub Actions 里手动运行 **Sync Google Scholar publications** 时，选择 `main`。保持 **Publish verified publications and resource links to the live website** 未勾选可查看同步结果。勾选后，此次运行会在验证通过时写入已核实的新增论文和资源链接，并触发 Pages 发布。定时运行采用正式发布模式。
 
 运行摘要会列出无法唯一匹配的条目，供人工补录。Google Scholar 的公开首屏按日期排序，超出首屏的旧条目需人工查找。若来源不可访问或构建未通过，网站保留最后一次成功发布的版本。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
 

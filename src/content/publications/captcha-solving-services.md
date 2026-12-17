@@ -9,4 +9,5 @@ venueShort: "BDMA"
 kind: "journal"
 url: "https://doi.org/10.26599/BDMA.2019.9020001"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/Towards%20Understanding%20the%20Security%20of%20Modern%20Image%20Captchas%20and%20Underground%20Captcha-Solving%20Services.pdf"
 ---

@@ -9,4 +9,6 @@ venueShort: "USENIX Security"
 kind: "conference"
 url: "https://www.usenix.org/conference/usenixsecurity23/presentation/lyu"
 members: ["zhaobinbin"]
+pdf: "https://www.usenix.org/system/files/usenixsecurity23-lyu.pdf"
+code: "https://github.com/NESA-Lab/MINER"
 ---

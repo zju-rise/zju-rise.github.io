@@ -9,4 +9,5 @@ venueShort: "JOS"
 kind: "journal"
 url: "https://html.rhhz.net/rjxb/html/6717.htm"
 members: ["zhaobinbin"]
+pdf: "https://rjxb.alljournals.cn/jos/article/pdf/6717"
 ---

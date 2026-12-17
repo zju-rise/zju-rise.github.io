@@ -9,4 +9,6 @@ venueShort: "NDSS"
 kind: "conference"
 url: "https://www.ndss-symposium.org/ndss-paper/auto-draft-201/"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/lcy_pdf_ems_ndss22.pdf"
+code: "https://github.com/puppet-meteor/EMS"
 ---

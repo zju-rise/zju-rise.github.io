@@ -9,4 +9,6 @@ venueShort: "USENIX Security"
 kind: "conference"
 url: "https://www.usenix.org/conference/usenixsecurity21/presentation/wang-qinying"
 members: ["zhaobinbin"]
+pdf: "https://www.usenix.org/system/files/sec21-wang-qinying.pdf"
+code: "https://github.com/NESA-Lab/MPInspector"
 ---

@@ -9,4 +9,6 @@ venueShort: "USENIX Security"
 kind: "conference"
 url: "https://www.usenix.org/conference/usenixsecurity25/presentation/zhang-lingming"
 members: ["zhaobinbin"]
+pdf: "https://www.usenix.org/system/files/usenixsecurity25-zhang-lingming.pdf"
+code: "https://github.com/NESA-Lab/Waltzz"
 ---

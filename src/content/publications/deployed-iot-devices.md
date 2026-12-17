@@ -9,4 +9,5 @@ venueShort: "IEEE TDSC"
 kind: "journal"
 url: "https://doi.org/10.1109/TDSC.2020.3037908"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/A%20Large-scale%20Empirical%20Study%20on%20the%20Vulnerability%20of%20Deployed%20IoT%20Devices.pdf"
 ---

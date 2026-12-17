@@ -10,4 +10,5 @@ kind: "preprint"
 url: "https://arxiv.org/abs/2503.23718"
 members: ["zhaobinbin"]
 pdf: "https://arxiv.org/pdf/2503.23718"
+code: "https://github.com/NESA-Lab/promfuzz"
 ---

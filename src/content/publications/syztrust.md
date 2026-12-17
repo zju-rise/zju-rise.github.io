@@ -9,4 +9,7 @@ venueShort: "IEEE S&P"
 kind: "conference"
 url: "https://doi.org/10.1109/SP54263.2024.00070"
 members: ["zhaobinbin"]
+pdf: "https://arxiv.org/pdf/2309.14742"
+code: "https://github.com/SyzTrust/syztrust"
+project: "https://github.com/SyzTrust"
 ---
