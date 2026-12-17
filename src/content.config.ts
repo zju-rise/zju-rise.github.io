@@ -35,6 +35,7 @@ const publications = defineCollection({
     directions: z.array(z.enum(['agent-security', 'embodied-ai-security'])).default([]),
     members: z.array(z.string()).default([]),
     kind: z.enum(['conference', 'journal', 'preprint']).default('conference'),
+    status: z.literal('accepted').optional(),
     url: link.optional(), pdf: link.optional(), code: link.optional(), project: link.optional(),
   }).refine((entry) => entry.placeholder || entry.year !== 'TBD', 'Replace the TBD year before clearing placeholder.')
     .refine((entry) => !entry.featured || Boolean(entry.summary), 'Provide a summary for a featured publication.'),
