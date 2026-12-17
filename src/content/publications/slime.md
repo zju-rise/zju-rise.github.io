@@ -9,4 +9,6 @@ venueShort: "ISSTA"
 kind: "conference"
 url: "https://doi.org/10.1145/3533767.3534385"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/lcy_pdf_slime_issta_22.pdf"
+code: "https://github.com/diewufeihong/SLIME"
 ---

@@ -12,6 +12,7 @@ import { parse as parseYaml } from 'yaml';
 import { site } from '../src/config/site.ts';
 
 const profileUrl = 'https://scholar.google.com/citations?user=FVMlXK8AAAAJ&hl=en&sortby=pubdate';
+const labPublicationsUrl = 'https://nesa.zju.edu.cn/webpage/fullpubyear.html';
 const professor = 'Binbin Zhao';
 const orcid = '0000-0002-2025-1291';
 const doiPattern = /^10\.\d{4,9}\/[a-z0-9._:;()/-]+$/i;
@@ -19,6 +20,13 @@ const kindByType = new Map([
   ['journal-article', 'journal'],
   ['proceedings-article', 'conference'],
 ]);
+const resourceFields = ['pdf', 'code', 'project'];
+const sourceHosts = new Set([
+  'doi.org', 'arxiv.org', 'aclanthology.org', 'openreview.net', 'proceedings.iclr.cc',
+  'www.usenix.org', 'www.ndss-symposium.org', 'nesa.zju.edu.cn', 'dl.acm.org',
+  'ieeexplore.ieee.org', 'www.sciencedirect.com', 'www.sciopen.com',
+]);
+const codeHosts = new Set(['github.com', 'gitlab.com', 'codeberg.org']);
 const clean = (value) => typeof value === 'string' ? value.replace(/\s+/gu, ' ').trim() : '';
 const normalized = (value) => clean(value).normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 const attribute = (node, name) => node.attrs?.find((attr) => attr.name === name)?.value;
@@ -30,6 +38,93 @@ function* descendants(node) {
     yield child;
     yield* descendants(child);
   }
+}
+
+function publicLink(value, base) {
+  if (!value) return undefined;
+  const url = URL.parse(value, base);
+  return url?.protocol === 'https:' && !url.username && !url.password ? url : undefined;
+}
+
+function extractResources(nodes, base) {
+  const resources = {};
+  for (const node of nodes) {
+    if (node.tagName === 'meta' && attribute(node, 'name')?.toLowerCase() === 'citation_pdf_url') {
+      const url = publicLink(attribute(node, 'content'), base);
+      if (url && url.href !== base) resources.pdf ??= url.href;
+    }
+    if (node.tagName !== 'a') continue;
+    const label = clean(nodeText(node)).toLowerCase();
+    const url = publicLink(attribute(node, 'href'), base);
+    if (!url || url.href === base) continue;
+    if (/^(?:pdf|download pdf|view pdf|full text pdf|\S+ pdf)$/.test(label)
+      && /(?:\.pdf$|\/pdf\/|^\/pdf$|\/pdfft$)/i.test(url.pathname)
+      && !/slides|supplement|poster|appendix|prepub/i.test(label + url.pathname)) resources.pdf ??= url.href;
+    if (/^(?:code|source code|official code|code repository)$/.test(label)
+      && codeHosts.has(url.hostname) && url.pathname.split('/').filter(Boolean).length >= 2
+      && !/dataset|access-instructions/i.test(url.pathname)) resources.code ??= url.href;
+    if (/^(?:project|project page|project website|project site|artifact page)$/.test(label)) resources.project ??= url.href;
+  }
+  if (resources.project === resources.code) delete resources.project;
+  return resources;
+}
+
+export function labPublicationResources(html) {
+  const entries = new Map();
+  for (const item of descendants(parseHtml(html))) {
+    if (item.tagName !== 'li') continue;
+    const nodes = [...descendants(item)];
+    const title = normalized(nodeText(nodes.find((node) => node.tagName === 'em')));
+    if (title && !entries.has(title)) entries.set(title, extractResources(nodes, labPublicationsUrl));
+  }
+  return entries;
+}
+
+export function publisherResources(html, url, title) {
+  const nodes = [...descendants(parseHtml(html))];
+  const pageTitles = nodes.flatMap((node) => {
+    if (node.tagName === 'h1') return [nodeText(node)];
+    if (node.tagName === 'meta' && attribute(node, 'name')?.toLowerCase() === 'citation_title') {
+      return [attribute(node, 'content')];
+    }
+    return [];
+  });
+  if (!pageTitles.some((pageTitle) => normalized(pageTitle) === normalized(title))) return {};
+  return extractResources(nodes, url);
+}
+
+async function tryPublisherResources(fetcher, paper) {
+  let url = publicLink(paper.url);
+  const signal = AbortSignal.timeout(7000);
+  try {
+    for (let redirect = 0; url && sourceHosts.has(url.hostname) && redirect <= 3; redirect++) {
+      const response = await fetcher(url, { redirect: 'manual', signal });
+      if (response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        url = publicLink(response.headers.get('location'), url);
+        continue;
+      }
+      if (!response.ok) return {};
+      return publisherResources(await response.text(), url.href, paper.title);
+    }
+  } catch {
+    // Resource lookup is optional. Keep the verified citation if a publisher blocks access.
+  }
+  return {};
+}
+
+async function findMissingResources(fetcher, paper, labResources) {
+  const labLinks = labResources.get(normalized(paper.title)) ?? {};
+  const missing = resourceFields.filter((key) => !paper[key]);
+  if (!missing.length) return {};
+  const publisher = missing.some((key) => !labLinks[key]) ? await tryPublisherResources(fetcher, paper) : {};
+  const resources = Object.fromEntries(missing.flatMap((key) => {
+    const link = labLinks[key] ?? publisher[key];
+    return link ? [[key, link]] : [];
+  }));
+  if (resources.project && resources.project === (paper.code ?? resources.code)) delete resources.project;
+  if (resources.code && resources.code === paper.project) delete resources.code;
+  return resources;
 }
 
 export function parseProfile(html) {
@@ -123,21 +218,36 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
   const filenames = (await readdir(directory)).filter((name) => name.endsWith('.md'));
   const known = await Promise.all(filenames.map(async (name) => {
     const markdown = await readFile(join(directory, name), 'utf8');
-    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1];
+    const frontmatter = /^(---\r?\n)([\s\S]*?)(\r?\n---)(\r?\n|$)/.exec(markdown);
     if (!frontmatter) throw new Error(`Missing publication metadata in ${name}.`);
-    return parseYaml(frontmatter);
+    return { name, markdown, frontmatter, paper: parseYaml(frontmatter[2]) };
   }));
-  const titles = new Set(known.map((paper) => normalized(paper.title ?? '')));
-  const sourceIds = new Set(known.flatMap((paper) => [publicationId(paper.url), publicationId(paper.pdf)].filter(Boolean)));
-  const aliases = new Map(known.filter((paper) => paper.venue).map((paper) => [normalized(paper.venue), paper.venueShort]));
+  const titles = new Map(known.map((record) => [normalized(record.paper.title), record]));
+  const sourceIds = new Set(known.flatMap(({ paper }) => [publicationId(paper.url), publicationId(paper.pdf)].filter(Boolean)));
+  const aliases = new Map(known.filter(({ paper }) => paper.venue).map(({ paper }) => [normalized(paper.venue), paper.venueShort]));
 
   const listings = parseProfile(await (await get(fetcher, profileUrl)).text());
   if (!listings.length) throw new Error('Google Scholar returned no dated publications.');
+  let labResources = new Map();
+  try {
+    labResources = labPublicationResources(await (await get(fetcher, labPublicationsUrl)).text());
+  } catch {
+    console.warn('The lab resource index was unavailable. Continuing with publisher links.');
+  }
   const added = [];
+  const existing = [];
+  const updated = [];
   const unresolved = [];
+  const seen = new Set();
   for (const listing of listings) {
     const titleKey = normalized(listing.title);
-    if (titles.has(titleKey) || /\b(?:patent|dissertation|thesis)\b/i.test(listing.venueHint)) continue;
+    if (seen.has(titleKey) || /\b(?:patent|dissertation|thesis)\b/i.test(listing.venueHint)) continue;
+    seen.add(titleKey);
+    const found = titles.get(titleKey);
+    if (found) {
+      if (!found.paper.draft && !found.paper.placeholder) existing.push(found);
+      continue;
+    }
     const paper = await resolveListing(fetcher, listing);
     if (!paper) {
       unresolved.push(listing.title);
@@ -145,7 +255,6 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
     }
     const sourceId = publicationId(paper.url);
     if (sourceIds.has(sourceId)) continue;
-    titles.add(titleKey);
     sourceIds.add(sourceId);
     const id = createHash('sha256').update(sourceId).digest('hex').slice(0, 20);
     added.push({
@@ -160,17 +269,37 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
     });
   }
 
+  for (const record of known) {
+    const title = normalized(record.paper.title);
+    const links = labResources.get(title);
+    if (!seen.has(title) && !record.paper.draft && !record.paper.placeholder
+      && resourceFields.some((key) => links?.[key] && !record.paper[key])) existing.push(record);
+  }
+  const entries = [...existing, ...added.map(({ entry }) => ({ paper: entry }))];
+  for (let i = 0; i < entries.length; i += 4) {
+    await Promise.all(entries.slice(i, i + 4).map(async (record) => {
+      const links = await findMissingResources(fetcher, record.paper, labResources);
+      if (!Object.keys(links).length) return;
+      if (record.name) updated.push({ ...record, links });
+      else Object.assign(record.paper, links);
+    }));
+  }
   for (const { filename, entry } of added) {
     const metadata = Object.entries(entry).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
     await writeFile(join(directory, filename), `---\n${metadata}\n---\n`, { flag: 'wx' });
   }
-  return { scanned: listings.length, added: added.length, unresolved };
+  for (const { name, markdown, frontmatter, links } of updated) {
+    const fields = Object.entries(links).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
+    const offset = frontmatter[1].length + frontmatter[2].length;
+    await writeFile(join(directory, name), `${markdown.slice(0, offset)}\n${fields}${markdown.slice(offset)}`);
+  }
+  return { scanned: listings.length, added: added.length, updated: updated.length, unresolved };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { scanned, added, unresolved } = await syncPublications();
-    console.log(`Read ${scanned} dated Scholar listings. Added ${added} verified publications.`);
+    const { scanned, added, updated, unresolved } = await syncPublications();
+    console.log(`Read ${scanned} dated Scholar listings. Added ${added} verified publications. Filled resource links on ${updated} existing publications.`);
     for (const title of unresolved) console.log(`Needs manual review: ${title}`);
   } catch (error) {
     console.error(error.message);

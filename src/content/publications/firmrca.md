@@ -9,4 +9,7 @@ venueShort: "IEEE S&P"
 kind: "conference"
 url: "https://doi.org/10.1109/SP61157.2025.00002"
 members: ["zhaobinbin"]
+pdf: "https://arxiv.org/pdf/2410.18483"
+code: "https://github.com/NESA-Lab/FirmRCA"
+project: "https://zenodo.org/records/15623400"
 ---

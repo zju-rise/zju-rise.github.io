@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { matchCrossref, parseProfile, syncPublications } from '../scripts/sync-scholar-publications.mjs';
+import { labPublicationResources, matchCrossref, parseProfile, publisherResources, syncPublications } from '../scripts/sync-scholar-publications.mjs';
 
 const listing = { title: 'An Example & Benchmark', year: 2026, venueHint: 'Example Journal' };
 const profile = `<div id="gsc_prf_in">Binbin Zhao</div>
@@ -20,6 +20,9 @@ const record = {
   published: { 'date-parts': [[2026]] }, 'container-title': ['Example Journal'],
   author: [{ given: 'Binbin', family: 'Zhao', ORCID: 'https://orcid.org/0000-0002-2025-1291' }],
 };
+const labIndex = `<ul><li>B Zhao, <em>An Example &amp; Benchmark</em>
+  <a href="/download/example.pdf">PDF</a>
+  <a href="https://github.com/example/research">Code</a></li></ul>`;
 
 test('reads the dated entries only from the expected Scholar profile', () => {
   assert.deepEqual(parseProfile(profile), [listing]);
@@ -30,6 +33,20 @@ test('skips ambiguous citations and conflicting ORCIDs', () => {
   assert.equal(matchCrossref(listing, [record])?.url, 'https://doi.org/10.1234/example-article');
   assert.equal(matchCrossref(listing, [record, { ...record, DOI: '10.1234/another' }]), undefined);
   assert.equal(matchCrossref(listing, [{ ...record, author: [{ ...record.author[0], ORCID: 'https://orcid.org/0000-0003-0000-0000' }] }]), undefined);
+});
+
+test('only accepts explicitly described links on the matching source page', () => {
+  assert.deepEqual(labPublicationResources(labIndex).get('anexamplebenchmark'), {
+    pdf: 'https://nesa.zju.edu.cn/download/example.pdf', code: 'https://github.com/example/research',
+  });
+  const html = `<meta name="citation_title" content="An Example &amp; Benchmark">
+    <a href="https://example.org/demo/">Project Page</a>
+    <a href="https://github.com/example/site">GitHub</a>
+    <a href="https://github.com/example/Access-Instructions">Code</a>
+    <a href="/slides.pdf">Slides PDF</a>`;
+  const url = 'https://example.org/paper/';
+  assert.deepEqual(publisherResources(html, url, listing.title), { project: 'https://example.org/demo/' });
+  assert.deepEqual(publisherResources(html, url, 'Another Paper'), {});
 });
 
 test('adds a verified paper once while preserving existing records', async (t) => {
@@ -48,14 +65,25 @@ test('adds a verified paper once while preserving existing records', async (t) =
       assert.equal(url.searchParams.has('cstart'), false);
       return new Response(profile);
     }
+    if (url.hostname === 'nesa.zju.edu.cn') return new Response(labIndex);
+    if (url.hostname === 'doi.org') return new Response('', { status: 404 });
     assert.equal(url.hostname, 'api.crossref.org');
     crossrefRequests += 1;
     return Response.json({ message: { items: [record] } });
   };
-  assert.deepEqual(await syncPublications({ root, fetcher }), { scanned: 1, added: 1, unresolved: [] });
-  assert.deepEqual(await syncPublications({ root, fetcher }), { scanned: 1, added: 0, unresolved: [] });
+  assert.deepEqual(await syncPublications({ root, fetcher }), { scanned: 1, added: 1, updated: 0, unresolved: [] });
+  assert.deepEqual(await syncPublications({ root, fetcher }), { scanned: 1, added: 0, updated: 0, unresolved: [] });
   assert.equal(crossrefRequests, 1);
   assert.equal(await readFile(join(content, 'existing.md'), 'utf8'), existing);
   const [created] = (await readdir(content)).filter((name) => name.startsWith('scholar-'));
-  assert.match(await readFile(join(content, created), 'utf8'), /members: \["zhaobinbin"\]/);
+  const generated = await readFile(join(content, created), 'utf8');
+  assert.match(generated, /members: \["zhaobinbin"\]/);
+  assert.match(generated, /code: "https:\/\/github.com\/example\/research"/);
+
+  const original = generated.replace(/^pdf:.*\n/m, '').replace('github.com/example/research', 'github.com/example/curated');
+  await writeFile(join(content, created), original);
+  assert.deepEqual(await syncPublications({ root, fetcher }), { scanned: 1, added: 0, updated: 1, unresolved: [] });
+  const refreshed = await readFile(join(content, created), 'utf8');
+  assert.match(refreshed, /pdf: "https:\/\/nesa.zju.edu.cn\/download\/example.pdf"/);
+  assert.match(refreshed, /code: "https:\/\/github.com\/example\/curated"/);
 });

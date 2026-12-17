@@ -9,4 +9,5 @@ venueShort: "USENIX Security"
 kind: "conference"
 url: "https://www.usenix.org/conference/usenixsecurity23/presentation/zhao-binbin"
 members: ["zhaobinbin"]
+pdf: "https://www.usenix.org/system/files/usenixsecurity23-zhao-binbin.pdf"
 ---

@@ -9,4 +9,5 @@ venueShort: "ACM TOSEM"
 kind: "journal"
 url: "https://doi.org/10.1145/3849091"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/auto_20261114_3849091.pdf"
 ---

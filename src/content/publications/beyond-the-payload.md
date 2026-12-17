@@ -13,4 +13,5 @@ directions: ["agent-security"]
 featured: true
 summary: "Studies how invocation choices affect coding agents’ exposure to untrusted content in software repositories."
 pdf: "https://aclanthology.org/2026.emnlp-main.932.pdf"
+code: "https://github.com/StarConnor/CIPR"
 ---

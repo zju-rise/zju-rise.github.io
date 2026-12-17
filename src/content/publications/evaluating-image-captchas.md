@@ -9,4 +9,5 @@ venueShort: "AISec"
 kind: "conference"
 url: "https://doi.org/10.1145/3270101.3270104"
 members: ["zhaobinbin"]
+pdf: "https://nesa.zju.edu.cn/download/Towards%20Evaluating%20the%20Security%20of%20Real-World%20Deployed%20Image.pdf"
 ---

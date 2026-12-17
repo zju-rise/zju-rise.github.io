@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified additions to the live website
+        description: Publish verified publications and resource links to the live website
         type: boolean
         default: false
 
@@ -42,7 +42,7 @@ jobs:
           set -o pipefail
           npm run sync:scholar | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npm run verify
-      - name: Commit verified publications and dispatch Pages
+      - name: Commit verified publications and resource links, then dispatch Pages
         if: github.event_name == 'schedule' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,7 +51,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions[bot] \
               -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-              commit -m "Add verified Google Scholar publications"
+              commit -m "Sync verified publications and resource links"
             git push origin HEAD:main
           fi
           gh workflow run pages.yml --ref main -f preview_feishu=false
