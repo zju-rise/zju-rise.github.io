@@ -4,7 +4,7 @@ maintain: "Edit role, portrait and biography when the member's status changes."
 sample: false
 draft: false
 placeholder: false
-name: "Xu Bo"
+name: "Bo Xu"
 group: "phd"
 order: 1
 role: "PhD · Joined 2025"

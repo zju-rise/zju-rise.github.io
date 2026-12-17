@@ -31,17 +31,19 @@ const publications = defineCollection({
     year: z.union([z.number().int().min(1900).max(2100), z.literal('TBD')]),
     venue: z.string().min(1), venueShort: z.string().min(1),
     order: z.number().default(0), featured: z.boolean().default(false),
-    summary: z.string().min(1),
-    directions: z.array(z.enum(['agent-security', 'embodied-ai-security'])).min(1),
+    summary: z.string().min(1).optional(),
+    directions: z.array(z.enum(['agent-security', 'embodied-ai-security'])).default([]),
     members: z.array(z.string()).default([]),
-    pdf: link.optional(), code: link.optional(), project: link.optional(),
-  }).refine((entry) => entry.placeholder || entry.year !== 'TBD', 'Replace the TBD year before clearing placeholder.'),
+    kind: z.enum(['conference', 'journal', 'preprint']).default('conference'),
+    url: link.optional(), pdf: link.optional(), code: link.optional(), project: link.optional(),
+  }).refine((entry) => entry.placeholder || entry.year !== 'TBD', 'Replace the TBD year before clearing placeholder.')
+    .refine((entry) => !entry.featured || Boolean(entry.summary), 'Provide a summary for a featured publication.'),
 });
 const people = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/people' }),
   schema: z.object({
     ...metadata, name: z.string().min(1),
-    group: z.enum(['faculty', 'phd', 'masters', 'undergraduate', 'alumni']),
+    group: z.enum(['faculty', 'phd', 'masters', 'undergraduate', 'visiting']),
     order: z.number().default(0), role: z.string().min(1),
     interests: z.string().min(1), affiliation: z.string().min(1),
     photo: z.string().regex(/^\/(?!\/)/).optional(),

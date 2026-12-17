@@ -1,5 +1,5 @@
 # @file: .github/workflows/pages.yml
-# @purpose: Verify pull requests; publish verified main commits to GitHub Pages.
+# @purpose: Verify pull requests and publish main with optional approved Feishu members.
 # @maintain: Enable Settings > Pages > GitHub Actions. No personal token is needed.
 name: Verify and deploy website
 
@@ -8,36 +8,66 @@ on:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    # 02:17 Asia/Shanghai (18:17 UTC on the previous day).
+    - cron: '17 18 * * *'
   workflow_dispatch:
+    inputs:
+      preview_feishu:
+        description: Build a Feishu preview artifact without publishing to Pages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-${{ github.ref }}-${{ inputs.preview_feishu && 'preview' || 'site' }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    if: github.event_name != 'schedule' || vars.FEISHU_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Check preview branch
+        if: inputs.preview_feishu && github.ref != 'refs/heads/main'
+        run: |
+          echo 'Select main when requesting a Feishu preview.'
+          exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: '22.23.4'
           cache: npm
       - run: npm ci
+      - name: Read approved Feishu member profiles
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (inputs.preview_feishu || vars.FEISHU_SYNC_ENABLED == 'true')
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BASE_TOKEN: ${{ vars.FEISHU_BASE_TOKEN }}
+          FEISHU_TABLE_ID: ${{ vars.FEISHU_TABLE_ID }}
+        run: npm run sync:feishu
       - run: npm run verify
+      - name: Upload Feishu preview
+        if: inputs.preview_feishu && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: feishu-site-preview
+          path: dist
+          retention-days: 3
+          if-no-files-found: error
       # Pull requests get all checks, but never get deployment credentials.
       - name: Upload verified static site
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.preview_feishu
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.preview_feishu
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10

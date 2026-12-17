@@ -10,4 +10,7 @@ output/
 .env
 .env.*
 !.env.example
+# Feishu snapshots contain approved public profiles and are rebuilt from the source table.
+/src/content/people/feishu-*.md
+/public/images/feishu/
 *.tsbuildinfo

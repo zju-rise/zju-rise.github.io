@@ -4,7 +4,7 @@ maintain: "Edit role, portrait and biography when the member's status changes."
 sample: false
 draft: false
 placeholder: false
-name: "Chen Weiji"
+name: "Weijie Chen"
 group: "masters"
 order: 3
 role: "MS · Joined 2026"

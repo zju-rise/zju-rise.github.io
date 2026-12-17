@@ -5,7 +5,7 @@ sample: false
 draft: false
 placeholder: true
 name: "TBD"
-group: "alumni"
+group: "visiting"
 order: 4
 role: "TBD"
 interests: "TBD"

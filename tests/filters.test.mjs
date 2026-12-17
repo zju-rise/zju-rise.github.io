@@ -31,6 +31,17 @@ test('BibTeX escapes special characters and separates authors correctly', () => 
   assert.ok(bib.includes('René Chen and Rui Zhang'));
   assert.ok(bib.includes('year = {2026}'));
 });
+test('BibTeX uses the publication type and includes its source URL', () => {
+  const url = 'https://doi.org/10.1109/TIFS.2026.3691201';
+  const journal = toBibtex('journal', { ...paper, kind: 'journal', url });
+  assert.match(journal, /^@article\{journal,/);
+  assert.ok(journal.includes(`journal = {${paper.venue}}`));
+  assert.ok(journal.includes(`url = {${url}}`));
+
+  const preprint = toBibtex('preprint', { ...paper, kind: 'preprint', venue: 'arXiv' });
+  assert.match(preprint, /^@misc\{preprint,/);
+  assert.ok(preprint.includes('howpublished = {arXiv}'));
+});
 test('TBD publications cannot be exported as bibliographic claims', () => {
   assert.throws(() => toBibtex('tbd', { ...paper, year: 'TBD' }), /placeholder publication/);
 });
