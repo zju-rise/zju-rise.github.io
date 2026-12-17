@@ -87,3 +87,23 @@ test('adds a verified paper once while preserving existing records', async (t) =
   assert.match(refreshed, /pdf: "https:\/\/nesa.zju.edu.cn\/download\/example.pdf"/);
   assert.match(refreshed, /code: "https:\/\/github.com\/example\/curated"/);
 });
+
+test('enriches existing publications from the lab catalog when Scholar denies access', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'rise-scholar-blocked-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'src/content/publications');
+  await mkdir(directory, { recursive: true });
+  const paper = join(directory, 'existing.md');
+  await writeFile(paper, '---\ntitle: "An Example & Benchmark"\n---\n');
+  const fetcher = async (input) => {
+    const url = new URL(input);
+    return url.hostname === 'nesa.zju.edu.cn' ? new Response(labIndex) : new Response('', { status: 403 });
+  };
+
+  const result = await syncPublications({ root, fetcher });
+  assert.equal(result.scanned, 0);
+  assert.equal(result.added, 0);
+  assert.equal(result.updated, 1);
+  assert.match(result.scholarUnavailable, /HTTP 403/);
+  assert.match(await readFile(paper, 'utf8'), /code: "https:\/\/github.com\/example\/research"/);
+});

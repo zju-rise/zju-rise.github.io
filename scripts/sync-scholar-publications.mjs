@@ -226,13 +226,22 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
   const sourceIds = new Set(known.flatMap(({ paper }) => [publicationId(paper.url), publicationId(paper.pdf)].filter(Boolean)));
   const aliases = new Map(known.filter(({ paper }) => paper.venue).map(({ paper }) => [normalized(paper.venue), paper.venueShort]));
 
-  const listings = parseProfile(await (await get(fetcher, profileUrl)).text());
-  if (!listings.length) throw new Error('Google Scholar returned no dated publications.');
+  let listings = [];
+  let scholarUnavailable;
+  try {
+    listings = parseProfile(await (await get(fetcher, profileUrl)).text());
+    if (!listings.length) throw new Error('Google Scholar returned no dated publications.');
+  } catch (error) {
+    scholarUnavailable = clean(error.message);
+  }
   let labResources = new Map();
   try {
     labResources = labPublicationResources(await (await get(fetcher, labPublicationsUrl)).text());
   } catch {
     console.warn('The lab resource index was unavailable. Continuing with publisher links.');
+  }
+  if (scholarUnavailable && !labResources.size) {
+    throw new Error(`Both sources were unavailable. Google Scholar: ${scholarUnavailable}`);
   }
   const added = [];
   const existing = [];
@@ -293,12 +302,13 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
     const offset = frontmatter[1].length + frontmatter[2].length;
     await writeFile(join(directory, name), `${markdown.slice(0, offset)}\n${fields}${markdown.slice(offset)}`);
   }
-  return { scanned: listings.length, added: added.length, updated: updated.length, unresolved };
+  return { scanned: listings.length, added: added.length, updated: updated.length, unresolved, ...(scholarUnavailable ? { scholarUnavailable } : {}) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { scanned, added, updated, unresolved } = await syncPublications();
+    const { scanned, added, updated, unresolved, scholarUnavailable } = await syncPublications();
+    if (scholarUnavailable) console.log(`Google Scholar check unavailable (${scholarUnavailable}). Checked the lab index for links to existing papers.`);
     console.log(`Read ${scanned} dated Scholar listings. Added ${added} verified publications. Filled resource links on ${updated} existing publications.`);
     for (const title of unresolved) console.log(`Needs manual review: ${title}`);
   } catch (error) {

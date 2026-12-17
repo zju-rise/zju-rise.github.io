@@ -256,7 +256,7 @@ project: "https://example.org/project/"
 
 在 GitHub Actions 里手动运行 **Sync Google Scholar publications** 时，选择 `main`。保持 **Publish verified publications and resource links to the live website** 未勾选可查看同步结果。勾选后，此次运行会在验证通过时写入已核实的新增论文和资源链接，并触发 Pages 发布。定时运行采用正式发布模式。
 
-运行摘要会列出无法唯一匹配的条目，供人工补录。Google Scholar 的公开首屏按日期排序，超出首屏的旧条目需人工查找。若来源不可访问或构建未通过，网站保留最后一次成功发布的版本。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
+运行摘要会列出无法唯一匹配的条目，供人工补录。Google Scholar 的公开首屏按日期排序，超出首屏的旧条目需人工查找。若 Scholar 拒绝 GitHub runner 的访问，本次跳过新论文检查，继续从 NESA 实验室目录更新已有论文的资源链接。若两处来源都不可访问或构建未通过，网站保留最后一次成功发布的版本。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
 
 ## 5. 成员与导师
 
