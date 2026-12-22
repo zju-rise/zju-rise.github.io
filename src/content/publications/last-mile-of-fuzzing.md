@@ -8,7 +8,7 @@ venue: "IEEE Transactions on Dependable and Secure Computing"
 venueShort: "IEEE TDSC"
 kind: "journal"
 url: "https://doi.org/10.1109/TDSC.2026.3712723"
-members: ["zhaobinbin", "xubo"]
+members: ["zhaobinbin"]
 pdf: "https://nesa.zju.edu.cn/download/auto_20260903_boyutdsc2026.pdf"
 code: "https://github.com/NESA-Lab/FirmLocator"
 project: "https://zenodo.org/records/16780216"
