@@ -7,7 +7,7 @@ placeholder: false
 name: "Baicheng Zhao"
 group: "phd"
 order: 2
-role: "phd · Joined 2026"
+role: "PhD · Joined 2026"
 interests: "Edge AI Security"
 affiliation: "Zhejiang University"
 photo: "/images/ZhaoBaicheng.jpg"

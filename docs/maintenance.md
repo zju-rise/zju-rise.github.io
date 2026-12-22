@@ -252,11 +252,13 @@ project: "https://example.org/project/"
 
 ### 4.4 定期同步论文
 
-**Sync Google Scholar publications** 每月 1 日北京时间 11:27 检查老师公开主页按日期排序的首屏条目。Crossref 或 arXiv 能核对标题、作者和年份时，脚本补齐书目信息，并按规范化标题及 DOI 或 arXiv ID 去重。同步时也会按论文标题匹配 NESA 实验室和出版方页面中明确标注的 PDF、代码和项目链接，只填空缺字段。已有论文的精选、摘要、研究方向、成员关联和手工维护的链接继续保留。
+**Sync Google Scholar publications** 每月 1 日北京时间 11:27 检查赵斌斌的 Google Scholar 首屏和谢秦歌的 [OpenAlex 作者目录](https://openalex.org/A5015085081)，按标题、DOI 或 arXiv ID 去重。每次也会检查网站上现有的 arXiv 预印本。Crossref 有匹配的正式书目时，原条目更新为会议或期刊版本。NESA 新闻有对应的会议录用公告时，脚本可以先更新会议和年份，并在以后继续检查正式书目。论文的 arXiv ID 和已有资源链接会保留。
+
+同步还会读取 NESA 论文目录和公开新闻中针对同一篇论文明确公布的 Best Paper Award、Best Paper Award Runner-up 和 Distinguished Paper Award。获奖标注附有来源。同一篇论文如果只在会议议程中列为候选，可通过 `distinction` 手工记录候选称号和官方来源。
 
 在 GitHub Actions 里手动运行 **Sync Google Scholar publications** 时，选择 `main`。保持 **Publish verified publications and resource links to the live website** 未勾选可查看同步结果。勾选后，此次运行会在验证通过时写入已核实的新增论文和资源链接，并触发 Pages 发布。定时运行采用正式发布模式。
 
-运行摘要会列出无法唯一匹配的条目，供人工补录。Google Scholar 的公开首屏按日期排序，超出首屏的旧条目需人工查找。若 Scholar 拒绝 GitHub runner 的访问，本次跳过新论文检查，继续从 NESA 实验室目录更新已有论文的资源链接。若两处来源都不可访问或构建未通过，网站保留最后一次成功发布的版本。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
+运行摘要会列出暂时无法核对的条目。若 Scholar 拒绝 GitHub runner 的访问，流程仍会尝试从其他来源同步。作者更换标题时，原 arXiv 记录提供的出版 DOI 有助于自动匹配。 [Google Scholar 自动访问说明](https://scholar.google.com/intl/en/scholar/help.html#coverage) · [Crossref 书目 API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
 
 ## 5. 成员与导师
 

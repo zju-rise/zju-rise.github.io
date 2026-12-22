@@ -8,5 +8,8 @@ venue: "IEEE International Symposium on Software Reliability Engineering"
 venueShort: "ISSRE"
 kind: "conference"
 url: "https://doi.org/10.1109/ISSRE66568.2025.00015"
+distinction:
+  label: "Best Research Paper Candidate"
+  url: "https://issre.github.io/2025/program_research.html"
 members: ["zhaobinbin"]
 ---

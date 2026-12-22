@@ -125,6 +125,7 @@
   .paper-row h3 a { color: var(--ink); }
   .paper-authors { font-size: 13px; }
   .paper-meta { display: grid; grid-template-columns: minmax(0, 580fr) minmax(0, 304fr); align-items: center; gap: 16px; font-size: 12px; color: var(--blue); }
+  .paper-distinction { font-weight: 700; text-decoration: underline; }
   .filter-status { color: var(--muted); font-size: 12px; }
   .empty-message { background: var(--pale); padding: 24px; border-radius: 6px; }
   .empty-message p { margin-block: 10px; }

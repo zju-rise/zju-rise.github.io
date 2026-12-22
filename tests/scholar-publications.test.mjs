@@ -66,6 +66,7 @@ test('adds a verified paper once while preserving existing records', async (t) =
       return new Response(profile);
     }
     if (url.hostname === 'nesa.zju.edu.cn') return new Response(labIndex);
+    if (url.hostname === 'api.openalex.org') return Response.json({ results: [] });
     if (url.hostname === 'doi.org') return new Response('', { status: 404 });
     assert.equal(url.hostname, 'api.crossref.org');
     crossrefRequests += 1;
@@ -106,4 +107,85 @@ test('enriches existing publications from the lab catalog when Scholar denies ac
   assert.equal(result.updated, 1);
   assert.match(result.scholarUnavailable, /HTTP 403/);
   assert.match(await readFile(paper, 'utf8'), /code: "https:\/\/github.com\/example\/research"/);
+});
+
+test('refreshes an arXiv record, keeps its resources and adds only evidenced awards', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'rise-publication-status-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'src/content/publications');
+  await mkdir(directory, { recursive: true });
+  const path = join(directory, 'example.md');
+  await writeFile(path, `---
+title: "An Example & Benchmark"
+year: 2026
+authors: ["Binbin Zhao", "Another Author"]
+kind: "preprint"
+url: "https://arxiv.org/abs/2601.01234"
+pdf: "https://arxiv.org/pdf/2601.01234"
+members: ["zhaobinbin"]
+distinction: { label: "Best Research Paper Candidate", url: "https://example.org/program" }
+---
+
+An editorial note.
+`);
+  const news = '<p>Our paper "An Example &amp; Benchmark" was accepted by ASE 2027. Congrats to the authors!</p>';
+  const awarded = labIndex.replace('</li>', '<span><br>* Runner-up of the Best Paper Award</span></li>');
+  let published = false;
+  const fetcher = async (input) => {
+    const url = new URL(input);
+    if (url.hostname === 'scholar.google.com') return new Response('', { status: 403 });
+    if (url.hostname === 'api.openalex.org') return Response.json({ results: [] });
+    if (url.hostname === 'nesa.zju.edu.cn') {
+      if (url.pathname.endsWith('/news.html')) return new Response(news);
+      return new Response(published ? awarded : labIndex.replace('</li>', '<span>* Best Paper Candidate</span></li>'));
+    }
+    if (url.hostname === 'arxiv.org') {
+      return new Response(published ? '<a id="pubdoi" href="https://doi.org/10.1234/renamed">DOI</a>' : '');
+    }
+    if (url.hostname === 'api.crossref.org') {
+      if (url.pathname === '/works') return Response.json({ message: { items: [] } });
+      return Response.json({ message: { ...record, DOI: '10.1234/renamed', type: 'proceedings-article',
+        title: ['The Renamed Example'], author: [...record.author, { given: 'Another', family: 'Author' }],
+        published: { 'date-parts': [[2027]] }, 'container-title': ['ASE'] } });
+    }
+    return new Response('', { status: 404 });
+  };
+  await syncPublications({ root, fetcher });
+  const accepted = await readFile(path, 'utf8');
+  assert.match(accepted, /status: "accepted"/);
+  assert.match(accepted, /venue: "ASE"/);
+  assert.match(accepted, /Best Research Paper Candidate/);
+  assert.equal((await syncPublications({ root, fetcher })).updated, 0);
+
+  published = true;
+  await syncPublications({ root, fetcher });
+  const formal = await readFile(path, 'utf8');
+  assert.match(formal, /title: "The Renamed Example"/);
+  assert.match(formal, /url: "https:\/\/doi.org\/10.1234\/renamed"/);
+  assert.doesNotMatch(formal, /^status:/m);
+  assert.match(formal, /pdf: "https:\/\/arxiv.org\/pdf\/2601.01234"/);
+  assert.match(formal, /An editorial note\./);
+  assert.match(formal, /Best Paper Award Runner-up/);
+  assert.equal((await syncPublications({ root, fetcher })).updated, 0);
+  assert.deepEqual(await readdir(directory), ['example.md']);
+});
+
+test('syncs publications from the identified Qinge Xie profile once', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'rise-qinge-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'src/content/publications');
+  await mkdir(directory, { recursive: true });
+  const item = {
+    type: 'conference-paper', display_name: 'A Qinge Xie publication', publication_year: 2026,
+    doi: 'https://doi.org/10.1234/qinge', primary_location: { source: { display_name: 'Example Conference' } },
+    authorships: [{ author: { id: 'https://openalex.org/A5015085081', display_name: 'Qinge Xie' } }],
+  };
+  const fetcher = async (input) => new URL(input).hostname === 'api.openalex.org'
+    ? Response.json({ results: [item, { ...item, doi: 'https://doi.org/10.1234/unrelated',
+      authorships: [{ author: { id: 'https://openalex.org/A123', display_name: 'Qinge Xie' } }] }] })
+    : new Response('', { status: 403 });
+  assert.equal((await syncPublications({ root, fetcher })).added, 1);
+  assert.equal((await syncPublications({ root, fetcher })).added, 0);
+  const [file] = await readdir(directory);
+  assert.match(await readFile(join(directory, file), 'utf8'), /Qinge Xie/);
 });

@@ -15,7 +15,10 @@ const titleHref = data.url ?? data.pdf;
   <h3>{titleHref ? <a href={titleHref}>{data.title}</a> : data.title}</h3>
   <p class="paper-authors">{data.authors.length > 1 ? `${data.authors.slice(0, -1).join(', ')}, and ${data.authors.at(-1)}` : data.authors[0]}</p>
   <div class="paper-meta">
-    <p>{data.placeholder ? 'TBD' : `${data.venue} · ${data.year}`}</p>
+    <p>
+      {data.placeholder ? 'TBD' : `${data.venue} · ${data.year}`}
+      {data.distinction && <> · <a class="paper-distinction" href={data.distinction.url}>{data.distinction.label}</a></>}
+    </p>
     <PaperLinks paper={paper} />
   </div>
 </article>

@@ -1,5 +1,5 @@
 # @file: .github/workflows/scholar-publications.yml
-# @purpose: Sync verified Scholar additions monthly and trigger the existing Pages build.
+# @purpose: Sync author bibliographies, formal publications and awards monthly, then trigger Pages.
 # @maintain: The schedule uses UTC. Manual runs default to preview.
 name: Sync Google Scholar publications
 run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && 'Preview Google Scholar changes' || 'Sync and publish Google Scholar changes' }}
@@ -37,12 +37,12 @@ jobs:
           node-version: '22.23.4'
           cache: npm
       - run: npm ci
-      - name: Check the public Scholar profile and verify metadata
+      - name: Check author bibliographies, publication status and paper awards
         run: |
           set -o pipefail
           npm run sync:scholar | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npm run verify
-      - name: Commit verified publications and resource links, then dispatch Pages
+      - name: Commit publication updates, then dispatch Pages
         if: github.event_name == 'schedule' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,7 +51,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions[bot] \
               -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-              commit -m "Sync verified publications and resource links"
+              commit -m "Sync verified publication updates"
             git push origin HEAD:main
           fi
           gh workflow run pages.yml --ref main -f preview_feishu=false

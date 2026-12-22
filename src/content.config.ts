@@ -36,6 +36,8 @@ const publications = defineCollection({
     members: z.array(z.string()).default([]),
     kind: z.enum(['conference', 'journal', 'preprint']).default('conference'),
     status: z.literal('accepted').optional(),
+    arxiv: z.string().regex(/^\d{4}\.\d{4,5}$/).optional(),
+    distinction: z.object({ label: z.string().min(1), url: link }).optional(),
     url: link.optional(), pdf: link.optional(), code: link.optional(), project: link.optional(),
   }).refine((entry) => entry.placeholder || entry.year !== 'TBD', 'Replace the TBD year before clearing placeholder.')
     .refine((entry) => !entry.featured || Boolean(entry.summary), 'Provide a summary for a featured publication.'),

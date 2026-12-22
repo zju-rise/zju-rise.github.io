@@ -12,5 +12,6 @@ const { paper } = Astro.props;
 <article class="paper-card">
   <h3><a href={`/publications/#paper-${paper.id}`}>{paper.data.title}</a></h3>
   <p>{paper.data.summary}</p>
+  {paper.data.distinction && <p><a class="paper-distinction" href={paper.data.distinction.url}>{paper.data.distinction.label}</a></p>}
   <PaperLinks paper={paper} compact />
 </article>
