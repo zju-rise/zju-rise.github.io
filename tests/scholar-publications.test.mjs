@@ -146,7 +146,8 @@ An editorial note.
       if (url.pathname === '/works') return Response.json({ message: { items: [] } });
       return Response.json({ message: { ...record, DOI: '10.1234/renamed', type: 'proceedings-article',
         title: ['The Renamed Example'], author: [...record.author, { given: 'Another', family: 'Author' }],
-        published: { 'date-parts': [[2027]] }, 'container-title': ['ASE'] } });
+        published: { 'date-parts': [[2027]] },
+        'container-title': ['2027 42nd IEEE/ACM International Conference on Automated Software Engineering (ASE)'] } });
     }
     return new Response('', { status: 404 });
   };
@@ -161,6 +162,8 @@ An editorial note.
   await syncPublications({ root, fetcher });
   const formal = await readFile(path, 'utf8');
   assert.match(formal, /title: "The Renamed Example"/);
+  assert.match(formal, /venue: "2027 42nd IEEE\/ACM International Conference on Automated Software Engineering \(ASE\)"/);
+  assert.match(formal, /venueShort: "ASE"/);
   assert.match(formal, /url: "https:\/\/doi.org\/10.1234\/renamed"/);
   assert.doesNotMatch(formal, /^status:/m);
   assert.match(formal, /pdf: "https:\/\/arxiv.org\/pdf\/2601.01234"/);
