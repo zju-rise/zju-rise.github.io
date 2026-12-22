@@ -209,7 +209,7 @@ members: []
 | `authors` | 全部作者，按论文原始顺序逐行填写 |
 | `year` | 数字年份，如 `2026`；按年份从新到旧分组 |
 | `venue` | 会议或期刊全名 |
-| `venueShort` | 简称，自动进入 Conference 筛选项；同一会议统一拼写，避免出现两个选项 |
+| `venueShort` | 简称，用于显示会议名称和生成 Conference 筛选项。同一会议使用统一拼写 |
 | `order` | 同一年内数字越小越靠前；相同值时按文件 ID 排序 |
 | `featured` | `true` 进入首页 Selected Publications；`false` 不在首页精选展示 |
 | `summary` | 首页精选卡片说明，`featured: true` 时必填 |

@@ -345,7 +345,16 @@ export async function syncPublications({ root = process.cwd(), fetcher = fetch }
     .map(({ paper }) => [normalized(paper.venue), paper.venueShort]));
 
   function applyVenueAlias(paper) {
-    paper.venueShort = aliases.get(normalized(paper.venue)) || paper.venueShort;
+    const alias = aliases.get(normalized(paper.venue));
+    if (alias || paper.kind !== 'conference') {
+      paper.venueShort = alias || paper.venueShort;
+      return paper;
+    }
+    const acronym = /\s*\(([A-Z][A-Z0-9&/-]{1,14})\)$/.exec(paper.venue);
+    const series = paper.venue.slice(0, acronym?.index)
+      .replace(/^20\d{2}\s+/, '')
+      .replace(/^\d+(?:st|nd|rd|th)\s+/i, '');
+    paper.venueShort = aliases.get(normalized(series)) || acronym?.[1] || paper.venueShort;
     return paper;
   }
 

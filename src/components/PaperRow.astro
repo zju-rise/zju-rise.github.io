@@ -10,13 +10,14 @@ interface Props { paper: CollectionEntry<'publications'> }
 const { paper } = Astro.props;
 const { data } = paper;
 const titleHref = data.url ?? data.pdf;
+const venue = data.kind === 'conference' ? data.venueShort : data.venue;
 ---
 <article id={`paper-${paper.id}`} class="paper-row" data-paper-id={paper.data.placeholder ? undefined : paper.id}>
   <h3>{titleHref ? <a href={titleHref}>{data.title}</a> : data.title}</h3>
   <p class="paper-authors">{data.authors.length > 1 ? `${data.authors.slice(0, -1).join(', ')}, and ${data.authors.at(-1)}` : data.authors[0]}</p>
   <div class="paper-meta">
     <p>
-      {data.placeholder ? 'TBD' : `${data.venue} · ${data.year}`}
+      {data.placeholder ? 'TBD' : `${venue} · ${data.year}`}
       {data.distinction && <> · <a class="paper-distinction" href={data.distinction.url}>{data.distinction.label}</a></>}
     </p>
     <PaperLinks paper={paper} />
